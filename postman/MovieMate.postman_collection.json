@@ -1,0 +1,176 @@
+{
+  "info": {
+    "_postman_id": "f4558f63-a990-46d8-bf64-90e4de6af21f",
+    "name": "MovieMate Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Public movies are paginated",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/mobile/movies?page=0&size=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "mobile", "movies"],
+          "query": [
+            {"key": "page", "value": "0"},
+            {"key": "size", "value": "20"}
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Pagination is present', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('items');",
+              "  pm.expect(body).to.have.property('totalItems');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mobile login",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{userEmail}}\",\"password\":\"{{userPassword}}\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/mobile/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "mobile", "auth", "login"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.environment.set('userToken', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin login",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "auth", "login"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.environment.set('adminToken', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing token returns 401 JSON",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/movies?page=0&size=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "movies"],
+          "query": [
+            {"key": "page", "value": "0"},
+            {"key": "size", "value": "20"}
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('Error code is stable', () => pm.expect(pm.response.json().code).to.eql('AUTH_UNAUTHORIZED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "User token returns 403 on admin API",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/movies?page=0&size=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "movies"],
+          "query": [
+            {"key": "page", "value": "0"},
+            {"key": "size", "value": "20"}
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('Error code is stable', () => pm.expect(pm.response.json().code).to.eql('AUTH_FORBIDDEN'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin movie list",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/movies?page=0&size=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "movies"],
+          "query": [
+            {"key": "page", "value": "0"},
+            {"key": "size", "value": "20"}
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

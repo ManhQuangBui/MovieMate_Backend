@@ -1,0 +1,70 @@
+@baseUrl = http://localhost:8080
+@userEmail = user@example.com
+@userPassword = change-me
+@adminEmail = admin@example.com
+@adminPassword = change-me
+
+### Public movie list (paginated)
+GET {{baseUrl}}/api/mobile/movies?page=0&size=20
+
+### Public movie list by status (paginated)
+GET {{baseUrl}}/api/mobile/movies/status/now_showing?page=0&size=20
+
+### Mobile login
+# @name mobileLogin
+POST {{baseUrl}}/api/mobile/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{userEmail}}",
+  "password": "{{userPassword}}"
+}
+
+> {%
+    client.global.set("userToken", response.body.accessToken);
+%}
+
+### Admin login
+# @name adminLogin
+POST {{baseUrl}}/api/admin/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+> {%
+    client.global.set("adminToken", response.body.accessToken);
+%}
+
+### User must receive 403 on admin API
+GET {{baseUrl}}/api/admin/movies?page=0&size=20
+Authorization: Bearer {{userToken}}
+
+### Admin movie list
+GET {{baseUrl}}/api/admin/movies?page=0&size=20
+Authorization: Bearer {{adminToken}}
+
+### Create movie as admin
+POST {{baseUrl}}/api/admin/movies
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Performance Test Movie",
+  "description": "Created from the HTTP test collection",
+  "posterUrl": "https://example.com/poster.jpg",
+  "trailerUrl": "https://example.com/trailer.mp4",
+  "duration": 120,
+  "releaseDate": "2026-06-13",
+  "rating": 8.5,
+  "status": "now_showing"
+}
+
+### Missing token must receive 401
+GET {{baseUrl}}/api/admin/movies?page=0&size=20
+
+### Invalid token must receive 401, not 500
+GET {{baseUrl}}/api/admin/movies?page=0&size=20
+Authorization: Bearer invalid-token
