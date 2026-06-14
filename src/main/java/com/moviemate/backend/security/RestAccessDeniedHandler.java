@@ -28,8 +28,8 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
             HttpServletResponse response,
             AccessDeniedException accessDeniedException
     ) throws IOException {
-        // This path is for an authenticated account with insufficient authority.
-        // It must be 403, while a missing/invalid login is handled as 401.
+        // Đoạn này xử lý tài khoản đã đăng nhập nhưng không đủ quyền.
+        // Trường hợp này phải trả 403; thiếu hoặc sai token sẽ trả 401.
         ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
                 HttpStatus.FORBIDDEN.value(),

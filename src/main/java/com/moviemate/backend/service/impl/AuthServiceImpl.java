@@ -95,8 +95,7 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmailAndDeletedAtIsNull(email).orElse(null);
 
         if (user == null) {
-            // Return the same message for existing and missing emails to avoid exposing
-            // which addresses are registered.
+            // Luôn trả cùng một message để người ngoài không dò được email nào đã đăng ký.
             return new MessageResponse("A reset code will be sent if the email exists");
         }
 
@@ -111,8 +110,8 @@ public class AuthServiceImpl implements AuthService {
 
         passwordResetTokenRepository.save(token);
 
-        // Temporary local/Postman testing path until the email sender is implemented.
-        // Disable PASSWORD_RESET_LOG_OTP in production because OTP values are sensitive.
+        // Tạm thời in OTP ra console để test bằng Postman cho đến khi có chức năng gửi mail.
+        // Khi chạy production phải đặt PASSWORD_RESET_LOG_OTP=false vì OTP là dữ liệu nhạy cảm.
         if (logResetOtp) {
             log.info("Password reset OTP for {}: {}", user.getEmail(), otp);
         }
@@ -162,31 +161,7 @@ public class AuthServiceImpl implements AuthService {
         return new MessageResponse("Đổi mật khẩu thành công");
     }
 
-    @Override
-    @Transactional
-    public void softDeleteUser(Integer id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new AppException("AUTH_ID_NOT_FOUND","Không tìm thấy người dùng", HttpStatus.NOT_FOUND));
 
-        validateUserCanBeDeleted(user);
-        markUserAsDeleted(user);
-    }
-
-    @Override
-    @Transactional
-    public void softDeleteMyAccount(String username, DeleteMyAccountRequest request) {
-        User user = userRepository.findByEmailAndDeletedAtIsNull(username)
-                .orElseThrow(() -> new AppException("AUTH_USER_NOT_FOUND","Không tìm thấy người dùng", HttpStatus.NOT_FOUND));
-
-        validateUserCanBeDeleted(user);
-
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            throw new AppException("AUTH_INVALID_PASSWORD","Mật khẩu không đúng", HttpStatus.BAD_REQUEST);
-        }
-
-
-        markUserAsDeleted(user);
-    }
 
     private User authenticate(LoginRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
@@ -230,32 +205,7 @@ public class AuthServiceImpl implements AuthService {
         int otp = SECURE_RANDOM.nextInt(900000) + 100000;
         return String.valueOf(otp);
     }
-    private void validateUserCanBeDeleted(User user) {
-        if (user.getDeletedAt() != null) {
-            throw new AppException(
-                    "AUTH_USER_ALREADY_DELETED",
-                    "Người dùng đã bị xóa trước đó",
-                    HttpStatus.BAD_REQUEST
-            );
-        }
 
-        if ("admin".equalsIgnoreCase(user.getRole())) {
-            throw new AppException(
-                    "AUTH_CANNOT_DELETE_ADMIN",
-                    "Không được xóa tài khoản admin",
-                    HttpStatus.BAD_REQUEST
-            );
-        }
-    }
 
-    private void markUserAsDeleted(User user) {
-        long now = System.currentTimeMillis();
 
-        user.setEmail("deleted_" + user.getUserId() + "_" + now + "@deleted.local");
-        user.setStatus("deleted");
-        user.setDeletedAt(LocalDateTime.now());
-        user.setUpdatedAt(LocalDateTime.now());
-
-        userRepository.save(user);
-    }
 }

@@ -7,8 +7,10 @@ import com.moviemate.backend.controller.AdminMovieController;
 import com.moviemate.backend.controller.AdminUserController;
 import com.moviemate.backend.controller.AuthController;
 import com.moviemate.backend.controller.MovieController;
+import com.moviemate.backend.controller.UserController;
 import com.moviemate.backend.dto.response.MovieAdminListResponse;
-import com.moviemate.backend.dto.response.MovieResponse;
+import com.moviemate.backend.dto.response.MovieListResponse;
+import com.moviemate.backend.dto.response.UserProfileResponse;
 import com.moviemate.backend.security.CustomUserDetailsService;
 import com.moviemate.backend.security.JwtAuthenticationFilter;
 import com.moviemate.backend.security.JwtService;
@@ -16,6 +18,7 @@ import com.moviemate.backend.security.RestAccessDeniedHandler;
 import com.moviemate.backend.security.RestAuthenticationEntryPoint;
 import com.moviemate.backend.service.AuthService;
 import com.moviemate.backend.service.MovieService;
+import com.moviemate.backend.service.UserService;
 import io.jsonwebtoken.MalformedJwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.Mockito.doNothing;
@@ -42,7 +46,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         AdminAuthController.class,
         AdminMovieController.class,
         AdminUserController.class,
-        MovieController.class
+        MovieController.class,
+        UserController.class
 })
 @Import({
         SecurityConfig.class,
@@ -62,6 +67,9 @@ class SecurityConfigTests {
     private MovieService movieService;
 
     @MockitoBean
+    private UserService userService;
+
+    @MockitoBean
     private JwtService jwtService;
 
     @MockitoBean
@@ -69,13 +77,22 @@ class SecurityConfigTests {
 
     @BeforeEach
     void setUp() {
-        PageResponse<MovieResponse> publicPage =
+        PageResponse<MovieListResponse> publicPage =
                 new PageResponse<>(List.of(), 0, 20, 0, 0, false, false);
         PageResponse<MovieAdminListResponse> adminPage =
                 new PageResponse<>(List.of(), 0, 20, 0, 0, false, false);
 
         when(movieService.getAllMovies(0, 20)).thenReturn(publicPage);
         when(movieService.getAdminMovies(0, 20, null, null)).thenReturn(adminPage);
+        when(userService.getMyProfile("user@example.com"))
+                .thenReturn(new UserProfileResponse(
+                        1,
+                        "Nguyen Van A",
+                        "user@example.com",
+                        "0123456789",
+                        LocalDate.of(2005, 1, 1),
+                        null
+                ));
     }
 
     @Test
@@ -156,8 +173,34 @@ class SecurityConfigTests {
     }
 
     @Test
+    void userCanViewOwnProfile() throws Exception {
+        mockMvc.perform(get("/api/mobile/users/me")
+                        .with(user("user@example.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.email").value("user@example.com"))
+                .andExpect(jsonPath("$.role").doesNotExist())
+                .andExpect(jsonPath("$.status").doesNotExist());
+    }
+
+    @Test
+    void profileRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/mobile/users/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_UNAUTHORIZED"));
+    }
+
+    @Test
+    void adminCannotUseMobileUserProfileApi() throws Exception {
+        mockMvc.perform(get("/api/mobile/users/me")
+                        .with(user("admin@example.com").roles("ADMIN")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
+    }
+
+    @Test
     void adminCanDeleteUsers() throws Exception {
-        doNothing().when(authService).softDeleteUser(10);
+        doNothing().when(userService).softDeleteUser(10);
 
         mockMvc.perform(delete("/api/admin/users/10")
                         .with(user("admin@example.com").roles("ADMIN")))

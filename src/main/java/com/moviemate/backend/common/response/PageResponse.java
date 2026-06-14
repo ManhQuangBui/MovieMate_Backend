@@ -33,7 +33,7 @@ public class PageResponse<T> {
     }
 
     public static <T> PageResponse<T> from(Page<T> pageData) {
-        // Keep Spring Data's Page type inside the backend and expose a stable API shape.
+        // Giữ kiểu Page của Spring ở bên trong backend và trả cấu trúc API ổn định cho client.
         return new PageResponse<>(
                 pageData.getContent(),
                 pageData.getNumber(),

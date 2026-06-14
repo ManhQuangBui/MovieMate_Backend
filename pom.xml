@@ -41,6 +41,8 @@
 		</dependency>
 
 		<dependency>
+			<!-- Database trong XAMPP trên máy đang chạy MariaDB. Dependency này chỉ là
+			     driver JDBC để Java kết nối, không chuyển đổi hay thay thế database. -->
 			<groupId>org.mariadb.jdbc</groupId>
 			<artifactId>mariadb-java-client</artifactId>
 			<scope>runtime</scope>

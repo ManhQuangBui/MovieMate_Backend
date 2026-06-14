@@ -4,7 +4,7 @@ import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.dto.request.MovieRequest;
 import com.moviemate.backend.dto.response.MessageResponse;
 import com.moviemate.backend.dto.response.MovieAdminListResponse;
-import com.moviemate.backend.dto.response.MovieResponse;
+import com.moviemate.backend.dto.response.MovieDetailResponse;
 import com.moviemate.backend.service.MovieService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,12 +38,12 @@ public class AdminMovieController {
     }
 
     @PostMapping
-    public MovieResponse createMovie(@Valid @RequestBody MovieRequest request) {
+    public MovieDetailResponse createMovie(@Valid @RequestBody MovieRequest request) {
         return movieService.createMovie(request);
     }
 
     @PutMapping("/{movieId}")
-    public MovieResponse updateMovie(
+    public MovieDetailResponse updateMovie(
             @PathVariable Integer movieId,
             @Valid @RequestBody MovieRequest request
     ) {

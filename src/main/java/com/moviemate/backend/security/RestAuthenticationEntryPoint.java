@@ -28,8 +28,8 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
             HttpServletResponse response,
             AuthenticationException authException
     ) throws IOException {
-        // Spring Security exceptions happen before controller advice, so write the
-        // same ErrorResponse JSON shape here instead of returning an HTML error page.
+        // Lỗi Security xảy ra trước GlobalExceptionHandler, vì vậy phải tự ghi
+        // ErrorResponse dạng JSON tại đây thay vì để Spring trả trang lỗi HTML.
         ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
                 HttpStatus.UNAUTHORIZED.value(),

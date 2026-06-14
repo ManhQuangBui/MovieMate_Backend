@@ -14,8 +14,6 @@ public interface AuthService {
 
     MessageResponse resetPassword(ResetPasswordRequest request);
 
-    void softDeleteUser(Integer id);
 
-    void softDeleteMyAccount(String username, DeleteMyAccountRequest request);
 
 }

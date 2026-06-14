@@ -1,7 +1,7 @@
 package com.moviemate.backend.mapper;
 
 import com.moviemate.backend.dto.request.MovieRequest;
-import com.moviemate.backend.dto.response.MovieResponse;
+import com.moviemate.backend.dto.response.MovieDetailResponse;
 import com.moviemate.backend.entity.Movie;
 import org.springframework.stereotype.Component;
 
@@ -41,8 +41,8 @@ public class MovieMapper {
 //  Mapping giúp bảo mật thông tin
 //  Chỉnh sủa dữ liệu cho hợp lý
 //  Chống vòng lặp vô tận
-    public MovieResponse toResponse(Movie movie) {
-        return new MovieResponse(
+    public MovieDetailResponse toResponse(Movie movie) {
+        return new MovieDetailResponse(
                 movie.getMovieId(),
                 movie.getTitle(),
                 movie.getDescription(),
