@@ -37,12 +37,5 @@ public class AuthController {
     public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         return authService.resetPassword(request);
     }
-    @DeleteMapping("/me")
-    public MessageResponse deleteMyAccount(
-            Authentication authentication,
-            @Valid @RequestBody DeleteMyAccountRequest request
-    ) {
-        authService.softDeleteMyAccount(authentication.getName(), request);
-        return new MessageResponse("Xóa tài khoản thành công");
-    }
+
 }

@@ -4,7 +4,8 @@ import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.common.utils.PageableUtils;
 import com.moviemate.backend.dto.request.MovieRequest;
 import com.moviemate.backend.dto.response.MovieAdminListResponse;
-import com.moviemate.backend.dto.response.MovieResponse;
+import com.moviemate.backend.dto.response.MovieDetailResponse;
+import com.moviemate.backend.dto.response.MovieListResponse;
 import com.moviemate.backend.entity.Movie;
 import com.moviemate.backend.exception.AppException;
 import com.moviemate.backend.mapper.MovieMapper;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 @Service
-// Read methods are the default. Methods that modify data explicitly override this.
+// Mặc định các hàm chỉ đọc dữ liệu. Hàm có ghi dữ liệu sẽ tự khai báo @Transactional riêng.
 @Transactional(readOnly = true)
 public class MovieServiceImpl implements MovieService {
 
@@ -39,37 +40,35 @@ public class MovieServiceImpl implements MovieService {
     }
 
     @Override
-    public PageResponse<MovieResponse> getAllMovies(Integer page, Integer size) {
+    public PageResponse<MovieListResponse> getAllMovies(Integer page, Integer size) {
         Pageable pageable = PageableUtils.createPageable(page, size, "movieId", "desc");
-        Page<MovieResponse> result = movieRepository.findByDeletedAtIsNull(pageable)
-                .map(movieMapper::toResponse);
+        Page<MovieListResponse> result = movieRepository.findActiveMovies(pageable);
 
         return PageResponse.from(result);
     }
 
     @Override
-    public MovieResponse getMovieById(Integer movieId) {
+    public MovieDetailResponse getMovieById(Integer movieId) {
         return movieMapper.toResponse(findActiveMovieById(movieId));
     }
 
     @Override
-    public PageResponse<MovieResponse> getMoviesByStatus(
+    public PageResponse<MovieListResponse> getMoviesByStatus(
             String status,
             Integer page,
             Integer size
     ) {
         movieValidator.validateStatus(status);
         Pageable pageable = PageableUtils.createPageable(page, size, "movieId", "desc");
-        Page<MovieResponse> result = movieRepository
-                .findByStatusAndDeletedAtIsNull(status, pageable)
-                .map(movieMapper::toResponse);
+        Page<MovieListResponse> result =
+                movieRepository.findActiveMoviesByStatus(status.trim(), pageable);
 
         return PageResponse.from(result);
     }
 
     @Override
     @Transactional
-    public MovieResponse createMovie(MovieRequest request) {
+    public MovieDetailResponse createMovie(MovieRequest request) {
         movieValidator.validateCreate(request);
         Movie savedMovie = movieRepository.save(movieMapper.toEntity(request));
         return movieMapper.toResponse(savedMovie);
@@ -77,7 +76,7 @@ public class MovieServiceImpl implements MovieService {
 
     @Override
     @Transactional
-    public MovieResponse updateMovie(Integer movieId, MovieRequest request) {
+    public MovieDetailResponse updateMovie(Integer movieId, MovieRequest request) {
         Movie movie = findActiveMovieById(movieId);
         movieValidator.validateUpdate(movieId, request);
         movieMapper.updateEntity(movie, request);
@@ -101,7 +100,7 @@ public class MovieServiceImpl implements MovieService {
             String status
     ) {
         Pageable pageable = PageableUtils.createPageable(page, size, "movieId", "desc");
-        // JPQL uses NULL to mean "do not apply this optional filter".
+        // Truyền NULL để JPQL hiểu rằng không áp dụng bộ lọc tùy chọn này.
         String safeKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
         String safeStatus = status == null || status.isBlank() ? null : status.trim();
 

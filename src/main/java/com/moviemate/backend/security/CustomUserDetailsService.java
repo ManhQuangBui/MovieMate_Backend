@@ -24,8 +24,8 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByEmailAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        // Database values remain admin/staff/user. Spring Security expects
-        // ROLE_ADMIN/ROLE_STAFF/ROLE_USER when SecurityConfig uses hasRole(...).
+        // Database vẫn lưu admin/staff/user. Khi dùng hasRole(...), Spring Security
+        // cần authority dạng ROLE_ADMIN/ROLE_STAFF/ROLE_USER.
         String role = "ROLE_" + user.getRole().toUpperCase();
 
         return new org.springframework.security.core.userdetails.User(

@@ -42,12 +42,12 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
 
                 .sessionManagement(session ->
-                        // JWT is sent on every request, so the server does not keep login sessions.
+                        // JWT được gửi theo từng request nên server không cần lưu session đăng nhập.
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
                 .authorizeHttpRequests(auth -> auth
-                        // Browser/mobile CORS preflight must not require a JWT.
+                        // Request OPTIONS dùng để kiểm tra CORS nên không được yêu cầu JWT.
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         .requestMatchers(
@@ -63,15 +63,15 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/api/mobile/movies/**").permitAll()
 
-                        .requestMatchers("/api/mobile/auth/me").hasRole("USER")
+                        .requestMatchers("/api/mobile/users/**").hasRole("USER")
 
                         .requestMatchers("/api/admin/users/**").hasRole("ADMIN")
 
-                        // hasRole("ADMIN") checks for authority ROLE_ADMIN. The database can still
-                        // store "admin" because CustomUserDetailsService adds the ROLE_ prefix.
+                        // hasRole("ADMIN") sẽ kiểm tra authority ROLE_ADMIN. Database vẫn lưu
+                        // "admin" vì CustomUserDetailsService tự thêm tiền tố ROLE_ khi đăng nhập.
                         .requestMatchers("/api/admin/movies/**").hasAnyRole("ADMIN", "STAFF")
 
-                        // Keep broad matchers after specific ones because Spring uses the first match.
+                        // Matcher tổng quát phải đặt sau matcher cụ thể vì Spring dùng rule khớp đầu tiên.
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                         .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF")
@@ -80,13 +80,13 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(exceptions -> exceptions
-                        // No valid login -> 401; logged in but wrong role -> 403.
+                        // Chưa đăng nhập hoặc token sai trả 401; đúng token nhưng sai role trả 403.
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
                 )
 
                 .addFilterBefore(
-                        // Build Authentication from the JWT before Spring checks endpoint roles.
+                        // Tạo Authentication từ JWT trước khi Spring kiểm tra quyền của endpoint.
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
                 )

@@ -3,7 +3,7 @@ package com.moviemate.backend.dto.response;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public class MovieResponse {
+public class MovieDetailResponse {
 
     private Integer movieId;
     private String title;
@@ -15,10 +15,10 @@ public class MovieResponse {
     private BigDecimal rating;
     private String status;
 
-    public MovieResponse() {
+    public MovieDetailResponse() {
     }
 
-    public MovieResponse(
+    public MovieDetailResponse(
             Integer movieId,
             String title,
             String description,

@@ -24,6 +24,10 @@ Content-Type: application/json
     client.global.set("userToken", response.body.accessToken);
 %}
 
+### Xem hồ sơ cá nhân
+GET {{baseUrl}}/api/mobile/users/me
+Authorization: Bearer {{userToken}}
+
 ### Admin login
 # @name adminLogin
 POST {{baseUrl}}/api/admin/auth/login

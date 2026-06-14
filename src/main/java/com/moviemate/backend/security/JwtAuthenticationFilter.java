@@ -47,8 +47,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
         String method = request.getMethod();
 
-        // Public endpoints do not need JWT parsing. This also prevents a stale token
-        // from accidentally blocking login, password reset, or public movie browsing.
+        // Endpoint public không cần đọc JWT. Việc này cũng tránh token cũ hoặc token sai
+        // vô tình chặn login, reset mật khẩu hoặc API xem phim công khai.
         return HttpMethod.OPTIONS.name().equals(method)
                 || (HttpMethod.POST.name().equals(method) && PUBLIC_AUTH_ENDPOINTS.contains(path))
                 || (HttpMethod.GET.name().equals(method) && path.startsWith("/api/mobile/movies"));
@@ -63,8 +63,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            // Do not return 401 here. Public endpoints may continue, while protected
-            // endpoints will be rejected consistently by RestAuthenticationEntryPoint.
+            // Không trả 401 ngay tại filter. Endpoint public vẫn được đi tiếp, còn endpoint
+            // cần đăng nhập sẽ được RestAuthenticationEntryPoint trả JSON 401 thống nhất.
             filterChain.doFilter(request, response);
             return;
         }
@@ -92,8 +92,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException ex) {
-            // A malformed/expired token means "not authenticated", not a server error.
-            // The protected endpoint will therefore return the standard JSON 401 response.
+            // Token sai hoặc hết hạn có nghĩa là chưa xác thực, không phải lỗi server.
+            // Endpoint cần đăng nhập sau đó sẽ trả response JSON 401 chuẩn.
             SecurityContextHolder.clearContext();
         }
 

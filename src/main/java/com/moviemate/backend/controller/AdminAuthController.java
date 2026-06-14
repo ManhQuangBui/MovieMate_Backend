@@ -24,7 +24,6 @@ public class AdminAuthController {
         return authService.loginForAdmin(request);
     }
 
-
     @PostMapping("/forgot-password")
     public MessageResponse forgotPasswordAdmin(@Valid @RequestBody ForgotPasswordRequest request) {
         return authService.forgotPassword(request);

@@ -15,7 +15,7 @@ public class PageableUtils {
 
     public static Pageable createPageable(Integer page, Integer size, String sortBy, String direction) {
         int safePage = page == null || page < 0 ? DEFAULT_PAGE : page;
-        // Limit page size so one request cannot load an unbounded list into memory.
+        // Giới hạn size để một request không thể tải danh sách quá lớn vào bộ nhớ.
         int safeSize = size == null || size <= 0 ? DEFAULT_SIZE : Math.min(size, MAX_SIZE);
 
         String safeSortBy = sortBy == null || sortBy.isBlank()
