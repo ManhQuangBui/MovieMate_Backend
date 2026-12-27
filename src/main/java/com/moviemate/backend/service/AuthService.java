@@ -9,6 +9,7 @@ public interface AuthService {
 
     LoginResponse loginForMobile(LoginRequest request);
     LoginResponse loginForAdmin(LoginRequest request);
+    UserResponse getCurrentAdmin(String email);
     UserResponse registerForMobile(RegisterRequest request);
     MessageResponse forgotPassword(ForgotPasswordRequest request);
 

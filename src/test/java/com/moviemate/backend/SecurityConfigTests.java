@@ -1,6 +1,8 @@
 package com.moviemate.backend;
 
+import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.common.response.PageResponse;
+import com.moviemate.backend.config.I18nConfig;
 import com.moviemate.backend.config.SecurityConfig;
 import com.moviemate.backend.controller.AdminAuthController;
 import com.moviemate.backend.controller.AdminMovieController;
@@ -26,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -50,6 +53,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         UserController.class
 })
 @Import({
+        I18nConfig.class,
+        MessageHelper.class,
         SecurityConfig.class,
         JwtAuthenticationFilter.class,
         RestAuthenticationEntryPoint.class,
@@ -147,7 +152,7 @@ class SecurityConfigTests {
     @Test
     void userCannotAccessAdminMovieApi() throws Exception {
         mockMvc.perform(get("/api/admin/movies")
-                        .with(user("user@example.com").roles("USER"))
+                        .with(user("user@example.com").roles("CUSTOMER"))
                         .param("page", "0")
                         .param("size", "20"))
                 .andExpect(status().isForbidden())
@@ -157,7 +162,7 @@ class SecurityConfigTests {
     @Test
     void staffCanAccessAdminMovieApi() throws Exception {
         mockMvc.perform(get("/api/admin/movies")
-                        .with(user("staff@example.com").roles("STAFF"))
+                        .with(user("staff@example.com").authorities(new SimpleGrantedAuthority("SHOWTIME_MANAGE")))
                         .param("page", "0")
                         .param("size", "20"))
                 .andExpect(status().isOk())
@@ -167,7 +172,7 @@ class SecurityConfigTests {
     @Test
     void staffCannotDeleteUsers() throws Exception {
         mockMvc.perform(delete("/api/admin/users/10")
-                        .with(user("staff@example.com").roles("STAFF")))
+                        .with(user("staff@example.com").authorities(new SimpleGrantedAuthority("SHOWTIME_MANAGE"))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
     }
@@ -175,7 +180,7 @@ class SecurityConfigTests {
     @Test
     void userCanViewOwnProfile() throws Exception {
         mockMvc.perform(get("/api/mobile/users/me")
-                        .with(user("user@example.com").roles("USER")))
+                        .with(user("user@example.com").roles("CUSTOMER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.email").value("user@example.com"))
@@ -193,7 +198,7 @@ class SecurityConfigTests {
     @Test
     void adminCannotUseMobileUserProfileApi() throws Exception {
         mockMvc.perform(get("/api/mobile/users/me")
-                        .with(user("admin@example.com").roles("ADMIN")))
+                        .with(user("admin@example.com").roles("SUPER_ADMIN")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
     }
@@ -203,7 +208,7 @@ class SecurityConfigTests {
         doNothing().when(userService).softDeleteUser(10);
 
         mockMvc.perform(delete("/api/admin/users/10")
-                        .with(user("admin@example.com").roles("ADMIN")))
+                        .with(user("admin@example.com").authorities(new SimpleGrantedAuthority("USER_MANAGE"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").exists());
     }

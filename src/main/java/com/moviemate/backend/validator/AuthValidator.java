@@ -6,6 +6,7 @@ import com.moviemate.backend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Locale;
 
 @Component
@@ -17,26 +18,28 @@ public class AuthValidator {
         this.userRepository = userRepository;
     }
 
-    public void validateMobileUserRole(User user) {
-        if (!"user".equalsIgnoreCase(user.getRole())) {
-            throw new AppException(
-                    "AUTH_ROLE_NOT_ALLOWED",
-                    "This account cannot sign in to the mobile application",
-                    HttpStatus.FORBIDDEN
-            );
+    public void validateAccountActive(User user) {
+        if ("blocked".equalsIgnoreCase(user.getStatus())) {
+            throw new AppException("AUTH_ACCOUNT_BLOCKED", HttpStatus.FORBIDDEN);
+        }
+        if ("inactive".equalsIgnoreCase(user.getStatus())) {
+            throw new AppException("AUTH_ACCOUNT_INACTIVE", HttpStatus.FORBIDDEN);
+        }
+    }
+    public void validateMobileUserRole(List<String> roleCodes) {
+        boolean isCustomer = roleCodes.stream()
+                .anyMatch(code -> "CUSTOMER".equalsIgnoreCase(code));
+        if (!isCustomer) {
+            throw new AppException("AUTH_ROLE_NOT_ALLOWED", HttpStatus.FORBIDDEN);
         }
     }
 
-    public void validateAdminOrStaffRole(User user) {
-        boolean isAdminOrStaff = "admin".equalsIgnoreCase(user.getRole())
-                || "staff".equalsIgnoreCase(user.getRole());
-
-        if (!isAdminOrStaff) {
-            throw new AppException(
-                    "AUTH_ADMIN_ROLE_NOT_ALLOWED",
-                    "This account cannot sign in to the administration application",
-                    HttpStatus.FORBIDDEN
-            );
+    public void validateAdminOrStaffRole(List<String> roleCodes) {
+        // Có ít nhất 1 vai trò thuộc nhóm quản trị/nhân viên (khác CUSTOMER).
+        boolean hasInternalRole = roleCodes.stream()
+                .anyMatch(code -> !"CUSTOMER".equalsIgnoreCase(code));
+        if (!hasInternalRole) {
+            throw new AppException("AUTH_ADMIN_ROLE_NOT_ALLOWED", HttpStatus.FORBIDDEN);
         }
     }
 
@@ -46,7 +49,6 @@ public class AuthValidator {
         if (userRepository.existsByEmailAndDeletedAtIsNull(normalizedEmail)) {
             throw new AppException(
                     "AUTH_EMAIL_EXISTS",
-                    "Email already exists",
                     HttpStatus.CONFLICT
             );
         }
@@ -56,7 +58,6 @@ public class AuthValidator {
         if (userRepository.existsByPhoneAndDeletedAtIsNull(phone.trim())) {
             throw new AppException(
                     "AUTH_PHONE_EXISTS",
-                    "Phone number already exists",
                     HttpStatus.CONFLICT
             );
         }

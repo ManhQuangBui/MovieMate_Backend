@@ -32,3 +32,12 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Environment ###
+.env
+!.env.example
+
+### Local backups & agent config ###
+db-backups/
+.agents/
+.codex/

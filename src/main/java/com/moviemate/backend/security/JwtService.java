@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.List;
 
 @Service
 public class JwtService {
@@ -21,14 +22,13 @@ public class JwtService {
     @Value("${app.jwt.expiration-ms}")
     private long jwtExpirationMs;
 
-    public String generateToken(User user) {
+    public String generateToken(User user, List<String> roleCodes) {
         Date now = new Date();
         Date expiration = new Date(now.getTime() + jwtExpirationMs);
-
         return Jwts.builder()
                 .subject(user.getEmail())
                 .claim("userId", user.getUserId())
-                .claim("role", user.getRole())
+                .claim("roles", roleCodes)
                 .issuedAt(now)
                 .expiration(expiration)
                 .signWith(getSigningKey(), Jwts.SIG.HS256)

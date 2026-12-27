@@ -1,5 +1,6 @@
 package com.moviemate.backend.security;
 
+import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.dto.response.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,9 +18,11 @@ import java.time.LocalDateTime;
 public class RestAccessDeniedHandler implements AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;
+    private final MessageHelper messageHelper;
 
-    public RestAccessDeniedHandler(ObjectMapper objectMapper) {
+    public RestAccessDeniedHandler(ObjectMapper objectMapper, MessageHelper messageHelper) {
         this.objectMapper = objectMapper;
+        this.messageHelper = messageHelper;
     }
 
     @Override
@@ -34,7 +37,7 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
                 LocalDateTime.now(),
                 HttpStatus.FORBIDDEN.value(),
                 "AUTH_FORBIDDEN",
-                "You do not have permission to access this resource"
+                messageHelper.get("error.AUTH_FORBIDDEN", request)
         );
 
         response.setStatus(HttpStatus.FORBIDDEN.value());

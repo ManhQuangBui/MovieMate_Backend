@@ -1,17 +1,23 @@
 package com.moviemate.backend.service.impl;
 
+import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.dto.request.*;
 import com.moviemate.backend.dto.response.LoginResponse;
 import com.moviemate.backend.dto.response.MessageResponse;
 import com.moviemate.backend.dto.response.UserResponse;
 import com.moviemate.backend.entity.PasswordResetToken;
+import com.moviemate.backend.entity.Role;
 import com.moviemate.backend.entity.User;
+import com.moviemate.backend.entity.UserRole;
 import com.moviemate.backend.exception.AppException;
 import com.moviemate.backend.mapper.AuthMapper;
 import com.moviemate.backend.repository.PasswordResetTokenRepository;
+import com.moviemate.backend.repository.RoleRepository;
 import com.moviemate.backend.repository.UserRepository;
+import com.moviemate.backend.repository.UserRoleRepository;
 import com.moviemate.backend.security.JwtService;
 import com.moviemate.backend.service.AuthService;
+import com.moviemate.backend.service.UserService;
 import com.moviemate.backend.validator.AuthValidator;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
@@ -23,6 +29,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.security.SecureRandom;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -40,14 +47,17 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
-
+    private final MessageHelper messageHelper;
+    private final UserRoleRepository userRoleRepository;
+    private final RoleRepository roleRepository;
     public AuthServiceImpl(
             UserRepository userRepository,
             AuthValidator authValidator,
             AuthMapper authMapper,
             JwtService jwtService,
             PasswordEncoder passwordEncoder,
-            PasswordResetTokenRepository passwordResetTokenRepository
+            PasswordResetTokenRepository passwordResetTokenRepository,
+            MessageHelper messageHelper, UserRoleRepository userRoleRepository, RoleRepository roleRepository
     ) {
         this.userRepository = userRepository;
         this.authValidator = authValidator;
@@ -55,37 +65,62 @@ public class AuthServiceImpl implements AuthService {
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.messageHelper = messageHelper;
+        this.userRoleRepository = userRoleRepository;
+        this.roleRepository = roleRepository;
     }
 
     @Override
     public LoginResponse loginForMobile(LoginRequest request) {
         User user = authenticate(request);
-
-        authValidator.validateMobileUserRole(user);
-        String accessToken = jwtService.generateToken(user);
-
-        return authMapper.toLoginResponse(user, accessToken);
+        authValidator.validateAccountActive(user);
+        List<UserRole> userRoles = userRoleRepository.findByUserIdWithRoleAndCinema(user.getUserId());
+        List<String> roleCodes = extractRoleCodes(userRoles);
+        authValidator.validateMobileUserRole(roleCodes);
+        List<String> permissions = userRoleRepository.findPermissionCodesByUserId(user.getUserId());
+        String accessToken = jwtService.generateToken(user, roleCodes);
+        return authMapper.toLoginResponse(user, accessToken, userRoles, permissions);
     }
 
     @Override
     public LoginResponse loginForAdmin(LoginRequest request) {
         User user = authenticate(request);
-
-        authValidator.validateAdminOrStaffRole(user);
-        String accessToken = jwtService.generateToken(user);
-
-        return authMapper.toLoginResponse(user, accessToken);
+        authValidator.validateAccountActive(user);
+        List<UserRole> userRoles = userRoleRepository.findByUserIdWithRoleAndCinema(user.getUserId());
+        List<String> roleCodes = extractRoleCodes(userRoles);
+        authValidator.validateAdminOrStaffRole(roleCodes);
+        List<String> permissions = userRoleRepository.findPermissionCodesByUserId(user.getUserId());
+        String accessToken = jwtService.generateToken(user, roleCodes);
+        return authMapper.toLoginResponse(user, accessToken, userRoles, permissions);
     }
 
     @Override
+    public UserResponse getCurrentAdmin(String email) {
+        User user = userRepository.findByEmailAndDeletedAtIsNull(email)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", HttpStatus.NOT_FOUND));
+        authValidator.validateAccountActive(user);
+        List<UserRole> userRoles = userRoleRepository.findByUserIdWithRoleAndCinema(user.getUserId());
+        List<String> roleCodes = extractRoleCodes(userRoles);
+        authValidator.validateAdminOrStaffRole(roleCodes);
+        List<String> permissions = userRoleRepository.findPermissionCodesByUserId(user.getUserId());
+        return authMapper.toUserResponse(user, userRoles, permissions);
+    }
+
+    @Override
+    @Transactional // Bắt buộc có @Transactional để lưu User + UserRole cùng 1 giao dịch
     public UserResponse registerForMobile(RegisterRequest request) {
         authValidator.validateEmailNotExists(request.getEmail());
         authValidator.validatePhoneNotExists(request.getPhone());
         String encodedPassword = passwordEncoder.encode(request.getPassword());
-        User user = authMapper.toUserEntity(request,encodedPassword);
-
-        User savedUser = userRepository.save(user);
-        return authMapper.toUserResponse(savedUser);
+        User savedUser = userRepository.save(authMapper.toUserEntity(request, encodedPassword));
+        Role customerRole = roleRepository.findByCodeIgnoreCase("CUSTOMER")
+                .orElseThrow(() -> new AppException("ROLE_NOT_FOUND", HttpStatus.NOT_FOUND));
+        UserRole userRole = new UserRole();
+        userRole.setUser(savedUser);
+        userRole.setRole(customerRole);
+        userRole.setCreatedAt(LocalDateTime.now());
+        UserRole savedUserRole = userRoleRepository.save(userRole);
+        return authMapper.toUserResponse(savedUser, List.of(savedUserRole), List.of());
     }
 
     @Override
@@ -96,7 +131,7 @@ public class AuthServiceImpl implements AuthService {
 
         if (user == null) {
             // Luôn trả cùng một message để người ngoài không dò được email nào đã đăng ký.
-            return new MessageResponse("A reset code will be sent if the email exists");
+            return new MessageResponse(messageHelper.get("success.auth.forgot_password"));
         }
 
         String otp = generateOtp();
@@ -116,7 +151,7 @@ public class AuthServiceImpl implements AuthService {
             log.info("Password reset OTP for {}: {}", user.getEmail(), otp);
         }
 
-        return new MessageResponse("A reset code will be sent if the email exists");
+        return new MessageResponse(messageHelper.get("success.auth.forgot_password"));
     }
 
     @Override
@@ -127,7 +162,6 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmailAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new AppException(
                         "AUTH_EMAIL_NOT_FOUND",
-                        "Email không tồn tại",
                         HttpStatus.NOT_FOUND
                 ));
 
@@ -138,14 +172,12 @@ public class AuthServiceImpl implements AuthService {
                 )
                 .orElseThrow(() -> new AppException(
                         "AUTH_INVALID_OTP",
-                        "Mã OTP không hợp lệ",
                         HttpStatus.BAD_REQUEST
                 ));
 
         if (token.getExpiredAt().isBefore(LocalDateTime.now())) {
             throw new AppException(
                     "AUTH_OTP_EXPIRED",
-                    "Mã OTP đã hết hạn",
                     HttpStatus.BAD_REQUEST
             );
         }
@@ -158,7 +190,7 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
         passwordResetTokenRepository.save(token);
 
-        return new MessageResponse("Đổi mật khẩu thành công");
+        return new MessageResponse(messageHelper.get("success.auth.reset_password"));
     }
 
 
@@ -168,7 +200,6 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmailAndDeletedAtIsNull(normalizedEmail)
                 .orElseThrow(() -> new AppException(
                         "AUTH_INVALID_CREDENTIALS",
-                        "Email hoặc mật khẩu không đúng",
                         HttpStatus.UNAUTHORIZED
                 ));
 
@@ -180,7 +211,6 @@ public class AuthServiceImpl implements AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new AppException(
                     "AUTH_INVALID_CREDENTIALS",
-                    "Email hoặc mật khẩu không đúng",
                     HttpStatus.UNAUTHORIZED
             );
         }
@@ -206,6 +236,11 @@ public class AuthServiceImpl implements AuthService {
         return String.valueOf(otp);
     }
 
-
+    private List<String> extractRoleCodes(List<UserRole> userRoles) {
+        return userRoles.stream()
+                .map(ur -> ur.getRole().getCode())
+                .distinct()
+                .toList();
+    }
 
 }

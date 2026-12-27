@@ -121,7 +121,6 @@ public class MovieServiceImpl implements MovieService {
         return movieRepository.findByMovieIdAndDeletedAtIsNull(movieId)
                 .orElseThrow(() -> new AppException(
                         "MOVIE_NOT_FOUND",
-                        "Movie not found",
                         HttpStatus.NOT_FOUND
                 ));
     }

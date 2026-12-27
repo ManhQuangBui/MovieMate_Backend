@@ -1,12 +1,15 @@
 package com.moviemate.backend.controller;
 
+import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.dto.request.MovieRequest;
 import com.moviemate.backend.dto.response.MessageResponse;
 import com.moviemate.backend.dto.response.MovieAdminListResponse;
 import com.moviemate.backend.dto.response.MovieDetailResponse;
+import com.moviemate.backend.dto.response.UserAdminListResponse;
 import com.moviemate.backend.service.MovieService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,14 +20,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
+
 @RestController
 @RequestMapping("/api/admin/movies")
 public class AdminMovieController {
 
     private final MovieService movieService;
+    private final MessageHelper messageHelper;
 
-    public AdminMovieController(MovieService movieService) {
+    public AdminMovieController(MovieService movieService, MessageHelper messageHelper) {
         this.movieService = movieService;
+        this.messageHelper = messageHelper;
     }
 
     @GetMapping
@@ -53,6 +60,7 @@ public class AdminMovieController {
     @DeleteMapping("/{movieId}")
     public MessageResponse deleteMovie(@PathVariable Integer movieId) {
         movieService.deleteMovie(movieId);
-        return new MessageResponse("Movie deleted successfully");
+        return new MessageResponse(messageHelper.get("success.movie.delete"));
     }
+
 }

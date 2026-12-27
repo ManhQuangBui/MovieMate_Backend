@@ -9,6 +9,7 @@ import com.moviemate.backend.dto.response.MessageResponse;
 import com.moviemate.backend.dto.response.UserResponse;
 import com.moviemate.backend.service.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RequestMapping("/api/admin/auth")
@@ -33,5 +34,8 @@ public class AdminAuthController {
     public MessageResponse resetPasswordAdmin(@Valid @RequestBody ResetPasswordRequest request) {
         return authService.resetPassword(request);
     }
-
+    @GetMapping("/me")
+    public UserResponse getCurrentAdmin(Authentication authentication) {
+        return authService.getCurrentAdmin(authentication.getName());
+    }
 }

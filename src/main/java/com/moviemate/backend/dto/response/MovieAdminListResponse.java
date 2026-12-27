@@ -1,5 +1,14 @@
 package com.moviemate.backend.dto.response;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class MovieAdminListResponse {
 
     private Integer id;
@@ -7,38 +16,4 @@ public class MovieAdminListResponse {
     private String posterUrl;
     private Integer duration;
     private String status;
-
-    public MovieAdminListResponse(
-            Integer id,
-            String title,
-            String posterUrl,
-            Integer duration,
-            String status
-    ) {
-        this.id = id;
-        this.title = title;
-        this.posterUrl = posterUrl;
-        this.duration = duration;
-        this.status = status;
-    }
-
-    public Integer getId() {
-        return id;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public String getPosterUrl() {
-        return posterUrl;
-    }
-
-    public Integer getDuration() {
-        return duration;
-    }
-
-    public String getStatus() {
-        return status;
-    }
 }

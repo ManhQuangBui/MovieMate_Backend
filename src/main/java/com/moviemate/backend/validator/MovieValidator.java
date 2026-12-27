@@ -30,7 +30,6 @@ public class MovieValidator {
         if (movieRepository.existsByTitleIgnoreCaseAndDeletedAtIsNull(request.getTitle().trim())) {
             throw new AppException(
                     "MOVIE_TITLE_EXISTS",
-                    "Movie title already exists",
                     HttpStatus.CONFLICT
             );
         }
@@ -44,7 +43,6 @@ public class MovieValidator {
                 .ifPresent(movie -> {
                     throw new AppException(
                             "MOVIE_TITLE_EXISTS",
-                            "Movie title already exists",
                             HttpStatus.CONFLICT
                     );
                 });
@@ -54,7 +52,6 @@ public class MovieValidator {
         if (status == null || !VALID_STATUSES.contains(status.trim())) {
             throw new AppException(
                     "MOVIE_INVALID_STATUS",
-                    "Movie status is invalid",
                     HttpStatus.BAD_REQUEST
             );
         }

@@ -1,5 +1,6 @@
 package com.moviemate.backend.security;
 
+import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.dto.response.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,9 +18,11 @@ import java.time.LocalDateTime;
 public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     private final ObjectMapper objectMapper;
+    private final MessageHelper messageHelper;
 
-    public RestAuthenticationEntryPoint(ObjectMapper objectMapper) {
+    public RestAuthenticationEntryPoint(ObjectMapper objectMapper, MessageHelper messageHelper) {
         this.objectMapper = objectMapper;
+        this.messageHelper = messageHelper;
     }
 
     @Override
@@ -29,12 +32,12 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
             AuthenticationException authException
     ) throws IOException {
         // Lỗi Security xảy ra trước GlobalExceptionHandler, vì vậy phải tự ghi
-        // ErrorResponse dạng JSON tại đây thay vì để Spring trả trang lỗi HTML.
+        // ErrorResponse dạng JSON tại đây và tự resolve locale từ request.
         ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
                 HttpStatus.UNAUTHORIZED.value(),
                 "AUTH_UNAUTHORIZED",
-                "Authentication is required"
+                messageHelper.get("error.AUTH_UNAUTHORIZED", request)
         );
 
         response.setStatus(HttpStatus.UNAUTHORIZED.value());

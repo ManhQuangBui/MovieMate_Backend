@@ -3,57 +3,29 @@ package com.moviemate.backend.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDate;
 
+@Getter
+@Setter
+@NoArgsConstructor
 public class UpdateUserProfileRequest {
 
-    @NotBlank(message = "Họ tên không được để trống")
-    @Size(max = 100, message = "Họ tên không được vượt quá 100 ký tự")
+    @NotBlank(message = "{validation.user.fullname.not_blank}")
+    @Size(max = 100, message = "{validation.user.fullname.max_length}")
     private String fullname;
 
-    @NotBlank(message = "Số điện thoại không được để trống")
-    @Size(max = 20, message = "Số điện thoại không được vượt quá 20 ký tự")
+    @NotBlank(message = "{validation.user.phone.not_blank}")
+    @Size(max = 20, message = "{validation.user.phone.max_length}")
     private String phone;
 
-    @Past(message = "Ngày sinh phải là một ngày trong quá khứ")
+    @Past(message = "{validation.user.dob.past}")
     private LocalDate dob;
 
-    @Size(max = 500, message = "Đường dẫn ảnh không được vượt quá 500 ký tự")
+    @Size(max = 500, message = "{validation.user.avatar_url.max_length}")
     private String avatarUrl;
 
-    public UpdateUserProfileRequest() {
-    }
-
-    public String getFullname() {
-        return fullname;
-    }
-
-    public void setFullname(String fullname) {
-        this.fullname = fullname;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
-    public LocalDate getDob() {
-        return dob;
-    }
-
-    public void setDob(LocalDate dob) {
-        this.dob = dob;
-    }
-
-    public String getAvatarUrl() {
-        return avatarUrl;
-    }
-
-    public void setAvatarUrl(String avatarUrl) {
-        this.avatarUrl = avatarUrl;
-    }
 }

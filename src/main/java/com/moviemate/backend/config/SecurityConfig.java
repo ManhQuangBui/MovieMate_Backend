@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,6 +18,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -63,18 +65,36 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/api/mobile/movies/**").permitAll()
 
-                        .requestMatchers("/api/mobile/users/**").hasRole("USER")
+                        .requestMatchers(HttpMethod.GET, "/api/mobile/cinemas/**").permitAll()
 
-                        .requestMatchers("/api/admin/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/mobile/rooms/*/seats").permitAll()
+
+
+
+                        .requestMatchers("/api/mobile/users/**").hasRole("CUSTOMER")
+
+
+                        .requestMatchers(HttpMethod.GET, "/api/admin/auth/me").authenticated()
+
 
                         // hasRole("ADMIN") sẽ kiểm tra authority ROLE_ADMIN. Database vẫn lưu
-                        // "admin" vì CustomUserDetailsService tự thêm tiền tố ROLE_ khi đăng nhập.
-                        .requestMatchers("/api/admin/movies/**").hasAnyRole("ADMIN", "STAFF")
-
-                        // Matcher tổng quát phải đặt sau matcher cụ thể vì Spring dùng rule khớp đầu tiên.
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-
-                        .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF")
+                                // Cụm quản lý người dùng & phân quyền
+                                .requestMatchers("/api/admin/users/**").hasAuthority("USER_MANAGE")
+                                .requestMatchers("/api/admin/roles/**").hasAuthority("USER_MANAGE")
+                                .requestMatchers("/api/admin/permissions/**").hasAuthority("USER_MANAGE")
+                                // Phim: quản lý lịch chiếu cũng cần GET danh sách phim để xếp suất
+                                .requestMatchers(HttpMethod.GET, "/api/admin/movies/**")
+                                .hasAnyAuthority("MOVIE_MANAGE", "SHOWTIME_MANAGE")
+                                .requestMatchers("/api/admin/movies/**").hasAuthority("MOVIE_MANAGE")
+                                // Rạp, phòng, ghế: nhân viên xếp lịch / bán vé / soát vé cần GET; chỉ CINEMA_MANAGE được sửa
+                                .requestMatchers(HttpMethod.GET, "/api/admin/cinemas/**", "/api/admin/rooms/**")
+                                .hasAnyAuthority("CINEMA_MANAGE", "SHOWTIME_MANAGE", "POS_SELL", "TICKET_SCAN")
+                                .requestMatchers("/api/admin/cinemas/**", "/api/admin/rooms/**")
+                                .hasAuthority("CINEMA_MANAGE")
+                                // Fallback: mọi endpoint /api/admin/** khác mặc định chỉ SUPER_ADMIN
+                                .requestMatchers("/api/admin/**").hasRole("SUPER_ADMIN")
+                                .requestMatchers("/api/staff/**")
+                                .hasAnyAuthority("POS_SELL", "CONCESSION_REDEEM", "TICKET_SCAN", "SHIFT_MANAGE", "CHAT_REPLY", "SHOWTIME_MANAGE")
 
                         .anyRequest().authenticated()
                 )

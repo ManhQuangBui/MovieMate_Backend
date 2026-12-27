@@ -1,6 +1,9 @@
 package com.moviemate.backend.exception;
 
+import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.dto.response.ErrorResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,9 +12,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.time.LocalDateTime;
 
 @RestControllerAdvice
@@ -19,10 +19,16 @@ public class GlobalExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private final MessageHelper messageHelper;
+
+    public GlobalExceptionHandler(MessageHelper messageHelper) {
+        this.messageHelper = messageHelper;
+    }
 
     @ExceptionHandler(AppException.class)
     public ResponseEntity<ErrorResponse> handleAppException(AppException ex) {
-        return buildResponse(ex.getStatus(), ex.getCode(), ex.getMessage());
+        String message = resolveAppExceptionMessage(ex);
+        return buildResponse(ex.getStatus(), ex.getCode(), message);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -30,7 +36,7 @@ public class GlobalExceptionHandler {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .orElse("Request validation failed");
+                .orElseGet(() -> messageHelper.get("error.VALIDATION_FAILED"));
 
         return buildResponse(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message);
     }
@@ -40,7 +46,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 "INVALID_REQUEST_BODY",
-                "Request body is missing or malformed"
+                messageHelper.get("error.INVALID_REQUEST_BODY")
         );
     }
 
@@ -49,7 +55,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.CONFLICT,
                 "DATA_CONFLICT",
-                "The request conflicts with existing data"
+                messageHelper.get("error.DATA_CONFLICT")
         );
     }
 
@@ -61,8 +67,23 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "INTERNAL_ERROR",
-                "An unexpected error occurred"
+                messageHelper.get("error.INTERNAL_ERROR")
         );
+    }
+
+    private String resolveAppExceptionMessage(AppException ex) {
+        // Ưu tiên key riêng trên AppException, sau đó tới key mặc định error.<CODE>.
+        String translated = messageHelper.resolveOrNull(ex.getMessageKey(), ex.getArgs());
+        if (translated != null) {
+            return translated;
+        }
+
+        translated = messageHelper.resolveOrNull("error." + ex.getCode(), ex.getArgs());
+        if (translated != null) {
+            return translated;
+        }
+
+        return ex.getMessage();
     }
 
     private ResponseEntity<ErrorResponse> buildResponse(
