@@ -17,7 +17,6 @@ import com.moviemate.backend.repository.UserRepository;
 import com.moviemate.backend.repository.UserRoleRepository;
 import com.moviemate.backend.security.JwtService;
 import com.moviemate.backend.service.AuthService;
-import com.moviemate.backend.service.UserService;
 import com.moviemate.backend.validator.AuthValidator;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
@@ -40,6 +39,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Value("${app.password-reset.log-otp:true}")
     private boolean logResetOtp;
+
+    @Value("${app.otp.expiration-minutes:5}")
+    private long otpExpirationMinutes;
 
     private final UserRepository userRepository;
     private final AuthValidator authValidator;
@@ -129,17 +131,20 @@ public class AuthServiceImpl implements AuthService {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmailAndDeletedAtIsNull(email).orElse(null);
 
-        if (user == null) {
-            // Luôn trả cùng một message để người ngoài không dò được email nào đã đăng ký.
+        if (user == null || !"active".equalsIgnoreCase(user.getStatus())) {
+            // Luôn trả cùng một message để người ngoài không dò được email nào đã đăng ký hay bị khóa.
             return new MessageResponse(messageHelper.get("success.auth.forgot_password"));
         }
+
+        // Vô hiệu hóa toàn bộ OTP cũ chưa sử dụng trước khi tạo mã mới.
+        passwordResetTokenRepository.invalidateActiveTokensByUser(user);
 
         String otp = generateOtp();
 
         PasswordResetToken token = new PasswordResetToken();
         token.setUser(user);
         token.setOtpCode(otp);
-        token.setExpiredAt(LocalDateTime.now().plusMinutes(5));
+        token.setExpiredAt(LocalDateTime.now().plusMinutes(otpExpirationMinutes));
         token.setUsed(false);
         token.setCreatedAt(LocalDateTime.now());
 
@@ -164,6 +169,8 @@ public class AuthServiceImpl implements AuthService {
                         "AUTH_EMAIL_NOT_FOUND",
                         HttpStatus.NOT_FOUND
                 ));
+
+        authValidator.validateAccountActive(user);
 
         PasswordResetToken token = passwordResetTokenRepository
                 .findTopByUserAndOtpCodeAndUsedFalseOrderByCreatedAtDesc(

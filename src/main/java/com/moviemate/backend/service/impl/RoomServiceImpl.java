@@ -2,6 +2,7 @@ package com.moviemate.backend.service.impl;
 
 import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.common.utils.PageableUtils;
+import com.moviemate.backend.common.utils.SoftDeleteUtils;
 import com.moviemate.backend.dto.request.RoomRequest;
 import com.moviemate.backend.dto.response.RoomAdminListResponse;
 import com.moviemate.backend.dto.response.RoomDetailResponse;
@@ -75,16 +76,18 @@ public class RoomServiceImpl implements RoomService {
 
         String safeStatus =
                 status == null || status.isBlank()
-                        ? null
+                        ? ""
                         : status.trim().toLowerCase();
 
-        if (safeStatus != null) {
+        if (!safeStatus.isEmpty()) {
             roomValidator.validateStatus(safeStatus);
         }
 
+        int safeCinemaId = cinemaId == null ? 0 : cinemaId;
+
         Page<RoomAdminListResponse> result =
                 roomRepository.findAdminRooms(
-                        cinemaId,
+                        safeCinemaId,
                         safeStatus,
                         pageable
                 );
@@ -127,6 +130,8 @@ public class RoomServiceImpl implements RoomService {
         LocalDateTime now = LocalDateTime.now();
 
         Room room = findUndeletedRoomById(roomId);
+        // Đổi tên khi xóa mềm để giải phóng unique constraint (cinema_id, name) cho phép tạo lại tên cũ.
+        room.setName(SoftDeleteUtils.buildDeletedName(room.getRoomId(), room.getName(), 50));
         room.setDeletedAt(now);
         room.setUpdatedAt(now);
         room.setStatus("inactive");

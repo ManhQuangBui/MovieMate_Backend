@@ -15,8 +15,15 @@ public class RequestLocaleResolver extends AcceptHeaderLocaleResolver {
             Locale.forLanguageTag("en")
     );
 
+    private final Locale configuredDefaultLocale;
+
     public RequestLocaleResolver() {
-        setDefaultLocale(DEFAULT_LOCALE);
+        this(DEFAULT_LOCALE);
+    }
+
+    public RequestLocaleResolver(Locale defaultLocale) {
+        this.configuredDefaultLocale = isSupported(defaultLocale) ? defaultLocale : DEFAULT_LOCALE;
+        setDefaultLocale(this.configuredDefaultLocale);
         setSupportedLocales(SUPPORTED_LOCALES);
     }
 
@@ -36,7 +43,15 @@ public class RequestLocaleResolver extends AcceptHeaderLocaleResolver {
             return fromHeader;
         }
 
-        return DEFAULT_LOCALE;
+        return configuredDefaultLocale;
+    }
+
+    private boolean isSupported(Locale locale) {
+        if (locale == null) {
+            return false;
+        }
+        return SUPPORTED_LOCALES.stream()
+                .anyMatch(supported -> supported.getLanguage().equalsIgnoreCase(locale.getLanguage()));
     }
 
     private Locale matchSupportedLocale(String languageHeader) {

@@ -2,11 +2,11 @@ package com.moviemate.backend.security;
 
 import com.moviemate.backend.entity.User;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -16,11 +16,22 @@ import java.util.List;
 @Service
 public class JwtService {
 
-    @Value("${app.jwt.secret}")
-    private String secretKey;
+    private final SecretKey signingKey;
+    private final JwtParser jwtParser;
+    private final long jwtExpirationMs;
 
-    @Value("${app.jwt.expiration-ms}")
-    private long jwtExpirationMs;
+    public JwtService(
+            @Value("${app.jwt.secret}") String secretKey,
+            @Value("${app.jwt.expiration-ms}") long jwtExpirationMs
+    ) {
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        // JwtParser của JJWT là immutable & thread-safe, khởi tạo 1 lần duy nhất thay vì build lại mỗi request.
+        this.jwtParser = Jwts.parser()
+                .verifyWith(this.signingKey)
+                .build();
+        this.jwtExpirationMs = jwtExpirationMs;
+    }
 
     public String generateToken(User user, List<String> roleCodes) {
         Date now = new Date();
@@ -31,36 +42,15 @@ public class JwtService {
                 .claim("roles", roleCodes)
                 .issuedAt(now)
                 .expiration(expiration)
-                .signWith(getSigningKey(), Jwts.SIG.HS256)
+                .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
     }
 
-    public String extractEmail(String token) {
-        return extractAllClaims(token).getSubject();
-    }
-
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        String email = extractEmail(token);
-
-        return email.equals(userDetails.getUsername())
-                && !isTokenExpired(token);
-    }
-
-    private boolean isTokenExpired(String token) {
-        Date expiration = extractAllClaims(token).getExpiration();
-        return expiration.before(new Date());
-    }
-
-    private Claims extractAllClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-    }
-
-    private SecretKey getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-        return Keys.hmacShaKeyFor(keyBytes);
+    /**
+     * Parse và xác thực chữ ký + hạn sử dụng (exp) đúng 1 lần duy nhất.
+     * Nếu token sai chữ ký, sai định dạng hoặc đã hết hạn, JJWT sẽ tự ném JwtException / ExpiredJwtException.
+     */
+    public Claims parseClaims(String token) {
+        return jwtParser.parseSignedClaims(token).getPayload();
     }
 }

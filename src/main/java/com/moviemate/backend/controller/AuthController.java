@@ -1,5 +1,7 @@
 package com.moviemate.backend.controller;
 
+import com.moviemate.backend.config.ApiPaths;
+
 import com.moviemate.backend.dto.request.*;
 import com.moviemate.backend.dto.response.LoginResponse;
 import com.moviemate.backend.dto.response.MessageResponse;
@@ -10,7 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/mobile/auth")
+@RequestMapping(ApiPaths.MOBILE_AUTH)
 public class AuthController {
 
     private final AuthService authService;

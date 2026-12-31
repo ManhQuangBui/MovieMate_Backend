@@ -2,6 +2,7 @@ package com.moviemate.backend.controller;
 
 import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.common.response.PageResponse;
+import com.moviemate.backend.config.ApiPaths;
 import com.moviemate.backend.dto.request.CinemaRequest;
 import com.moviemate.backend.dto.response.CinemaAdminListResponse;
 import com.moviemate.backend.dto.response.CinemaDetailResponse;
@@ -11,7 +12,7 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/admin/cinemas")
+@RequestMapping(ApiPaths.ADMIN_CINEMAS)
 public class AdminCinemaController {
 
     private final CinemaService cinemaService;

@@ -1,5 +1,7 @@
 package com.moviemate.backend.controller;
 
+import com.moviemate.backend.config.ApiPaths;
+
 import com.moviemate.backend.dto.response.SeatAdminResponse;
 import com.moviemate.backend.service.SeatService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/admin/rooms/{roomId}/seats")
+@RequestMapping(ApiPaths.ADMIN_ROOM_SEATS)
 public class AdminSeatController {
     private final SeatService seatService;
 

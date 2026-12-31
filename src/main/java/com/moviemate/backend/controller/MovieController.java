@@ -1,5 +1,7 @@
 package com.moviemate.backend.controller;
 
+import com.moviemate.backend.config.ApiPaths;
+
 import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.dto.response.MovieDetailResponse;
 import com.moviemate.backend.dto.response.MovieListResponse;
@@ -11,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/mobile/movies")
+@RequestMapping(ApiPaths.MOBILE_MOVIES)
 public class MovieController {
 
     private final MovieService movieService;

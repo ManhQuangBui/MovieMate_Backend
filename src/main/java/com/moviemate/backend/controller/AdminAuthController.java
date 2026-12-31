@@ -1,8 +1,8 @@
 package com.moviemate.backend.controller;
 
+import com.moviemate.backend.config.ApiPaths;
 import com.moviemate.backend.dto.request.ForgotPasswordRequest;
 import com.moviemate.backend.dto.request.LoginRequest;
-import com.moviemate.backend.dto.request.RegisterRequest;
 import com.moviemate.backend.dto.request.ResetPasswordRequest;
 import com.moviemate.backend.dto.response.LoginResponse;
 import com.moviemate.backend.dto.response.MessageResponse;
@@ -12,7 +12,7 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-@RequestMapping("/api/admin/auth")
+@RequestMapping(ApiPaths.ADMIN_AUTH)
 @RestController
 public class AdminAuthController {
     private final AuthService authService;

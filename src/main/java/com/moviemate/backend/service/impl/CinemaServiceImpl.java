@@ -2,6 +2,7 @@ package com.moviemate.backend.service.impl;
 
 import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.common.utils.PageableUtils;
+import com.moviemate.backend.common.utils.SoftDeleteUtils;
 import com.moviemate.backend.dto.request.CinemaRequest;
 import com.moviemate.backend.dto.response.CinemaAdminListResponse;
 import com.moviemate.backend.dto.response.CinemaDetailResponse;
@@ -77,10 +78,10 @@ public class CinemaServiceImpl implements CinemaService {
 
         String safeStatus =
                 status == null || status.isBlank()
-                        ? null
+                        ? ""
                         : status.trim().toLowerCase();
 
-        if (safeStatus != null) {
+        if (!safeStatus.isEmpty()) {
             cinemaValidator.validateStatus(safeStatus);
         }
 
@@ -111,6 +112,8 @@ public class CinemaServiceImpl implements CinemaService {
     public void deleteCinema(Integer cinemaId) {
         LocalDateTime now = LocalDateTime.now();
         Cinema cinema = findUndeletedCinemaById(cinemaId);
+        // Đổi tên khi xóa mềm để giải phóng unique constraint (name, city) cho phép tạo lại tên cũ.
+        cinema.setName(SoftDeleteUtils.buildDeletedName(cinema.getCinemaId(), cinema.getName(), 120));
         cinema.setDeletedAt(now);
         cinema.setUpdatedAt(now);
         cinema.setStatus("inactive");

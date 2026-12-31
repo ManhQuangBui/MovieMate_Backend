@@ -1,12 +1,14 @@
 package com.moviemate.backend.controller;
 
+import com.moviemate.backend.config.ApiPaths;
+
 import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.dto.response.RoomListResponse;
 import com.moviemate.backend.service.RoomService;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/mobile/cinemas/{cinemaId}/rooms")
+@RequestMapping(ApiPaths.MOBILE_CINEMA_ROOMS)
 public class RoomController {
 
     private final RoomService roomService;

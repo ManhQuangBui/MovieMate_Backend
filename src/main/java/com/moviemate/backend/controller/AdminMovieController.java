@@ -1,5 +1,7 @@
 package com.moviemate.backend.controller;
 
+import com.moviemate.backend.config.ApiPaths;
+
 import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.dto.request.MovieRequest;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping("/api/admin/movies")
+@RequestMapping(ApiPaths.ADMIN_MOVIES)
 public class AdminMovieController {
 
     private final MovieService movieService;

@@ -1,18 +1,16 @@
-version: '3.8'
-
 services:
   moviemate-postgres:
-    image: postgres:16-alpine            # Bản Alpine cực nhẹ, chỉ tốn khoảng ~100MB
+    image: postgres:16-alpine
     container_name: moviemate-postgres
     restart: always
     environment:
-      POSTGRES_DB: moviemate             # Tên Database
-      POSTGRES_USER: postgres            # Tên tài khoản quản trị
-      POSTGRES_PASSWORD: root            # Mật khẩu (bạn có thể đổi theo ý muốn)
+      POSTGRES_DB: ${DB_NAME:-moviemate}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-root}
     ports:
-      - "5432:5432"                      # Cổng mặc định chuẩn của PostgreSQL là 5432
+      - "${DB_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data  # Nơi lưu dữ liệu an toàn trên máy
+      - postgres_data:/var/lib/postgresql/data
 
 volumes:
   postgres_data:

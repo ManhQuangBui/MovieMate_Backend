@@ -1,35 +1,29 @@
 package com.moviemate.backend.security;
 
+import com.moviemate.backend.config.ApiPaths;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.HttpMethod;
 import org.jspecify.annotations.NonNull;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Set;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final Set<String> PUBLIC_AUTH_ENDPOINTS = Set.of(
-            "/api/mobile/auth/login",
-            "/api/mobile/auth/register",
-            "/api/mobile/auth/forgot-password",
-            "/api/mobile/auth/reset-password",
-            "/api/admin/auth/login",
-            "/api/admin/auth/forgot-password",
-            "/api/admin/auth/reset-password"
-    );
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
 
     private final JwtService jwtService;
     private final CustomUserDetailsService customUserDetailsService;
@@ -47,11 +41,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
         String method = request.getMethod();
 
-        // Endpoint public không cần đọc JWT. Việc này cũng tránh token cũ hoặc token sai
-        // vô tình chặn login, reset mật khẩu hoặc API xem phim công khai.
-        return HttpMethod.OPTIONS.name().equals(method)
-                || (HttpMethod.POST.name().equals(method) && PUBLIC_AUTH_ENDPOINTS.contains(path))
-                || (HttpMethod.GET.name().equals(method) && path.startsWith("/api/mobile/movies"));
+        if (HttpMethod.OPTIONS.name().equals(method)) {
+            return true;
+        }
+
+        if (HttpMethod.POST.name().equals(method) && ApiPaths.PUBLIC_AUTH_POST_SET.contains(path)) {
+            return true;
+        }
+
+        if (HttpMethod.GET.name().equals(method)) {
+            for (String pattern : ApiPaths.PUBLIC_MOBILE_GET_PATTERNS) {
+                if (PATH_MATCHER.match(pattern, path)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     @Override
@@ -71,12 +77,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             String jwt = authHeader.substring(7);
-            String email = jwtService.extractEmail(jwt);
+            // Parse + verify chữ ký + kiểm tra hạn token đúng 1 lần duy nhất.
+            Claims claims = jwtService.parseClaims(jwt);
+            String email = claims.getSubject();
 
             if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
 
-                if (jwtService.isTokenValid(jwt, userDetails) && userDetails.isAccountNonLocked() && userDetails.isEnabled()) {
+                if (email.equals(userDetails.getUsername())
+                        && userDetails.isAccountNonLocked()
+                        && userDetails.isEnabled()) {
                     UsernamePasswordAuthenticationToken authenticationToken =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails,

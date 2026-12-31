@@ -19,7 +19,7 @@ public class PasswordResetToken {
     @Column(name = "reset_id")
     private Integer resetId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 

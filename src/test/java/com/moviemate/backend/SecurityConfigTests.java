@@ -138,7 +138,7 @@ class SecurityConfigTests {
 
     @Test
     void malformedTokenReturnsUnauthorizedInsteadOfServerError() throws Exception {
-        when(jwtService.extractEmail("invalid-token"))
+        when(jwtService.parseClaims("invalid-token"))
                 .thenThrow(new MalformedJwtException("invalid"));
 
         mockMvc.perform(get("/api/admin/movies")

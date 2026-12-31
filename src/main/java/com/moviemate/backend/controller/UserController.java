@@ -1,5 +1,7 @@
 package com.moviemate.backend.controller;
 
+import com.moviemate.backend.config.ApiPaths;
+
 import com.moviemate.backend.common.i18n.MessageHelper;
 import com.moviemate.backend.common.response.PageResponse;
 import com.moviemate.backend.dto.request.DeleteMyAccountRequest;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping("/api/mobile/users")
+@RequestMapping(ApiPaths.MOBILE_USERS)
 public class UserController {
 
     private final UserService userService;

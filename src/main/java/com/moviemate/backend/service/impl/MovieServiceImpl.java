@@ -100,16 +100,18 @@ public class MovieServiceImpl implements MovieService {
             String status
     ) {
         Pageable pageable = PageableUtils.createPageable(page, size, "movieId", "desc");
-        // Truyền NULL để JPQL hiểu rằng không áp dụng bộ lọc tùy chọn này.
-        String safeKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
-        String safeStatus = status == null || status.isBlank() ? null : status.trim();
+        // Không truyền null xuống PostgreSQL: rỗng/null đổi thành "%" (LIKE) hoặc "".
+        String keywordPattern = keyword == null || keyword.isBlank()
+                ? "%"
+                : "%" + keyword.trim().toLowerCase() + "%";
+        String safeStatus = status == null || status.isBlank() ? "" : status.trim();
 
-        if (safeStatus != null) {
+        if (!safeStatus.isEmpty()) {
             movieValidator.validateStatus(safeStatus);
         }
 
         Page<MovieAdminListResponse> result = movieRepository.searchAdminMovies(
-                safeKeyword,
+                keywordPattern,
                 safeStatus,
                 pageable
         );
